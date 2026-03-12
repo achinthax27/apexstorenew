@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APEX MOBILE STORE</title>
+<style>
+body{
+  margin:0;
+  font-family:Arial;
+  background:#000;
+  color:white;
+}
+
+/* LANGUAGE PAGE */
+.langPage{
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+}
+.langPage button{
+  width:220px;
+  padding:15px;
+  margin:10px;
+  font-size:18px;
+  border:none;
+  border-radius:10px;
+  background:#000;
+  color:#ffd700;
+  box-shadow:0 0 10px #ffd700;
+}
+
+/* HEADER */
+.header{
+  background:black;
+  text-align:center;
+  padding:18px;
+  font-size:22px;
+  color:#ffd700;
+  box-shadow:0 0 15px #ffd700;
+}
+
+/* PHONE BOX */
+.container{
+  max-width:520px;
+  margin:auto;
+  padding:10px;
+}
+.phone{
+  background:#111;
+  border-radius:12px;
+  padding:15px;
+  margin-bottom:15px;
+  box-shadow:0 0 12px #ffd700;
+}
+.price{
+  color:#ffd700;
+  font-weight:bold;
+  margin-top:5px;
+}
+.colors span{
+  display:inline-block;
+  width:24px;
+  height:24px;
+  border-radius:50%;
+  margin:4px;
+  border:2px solid white;
+  cursor:pointer;
+}
+.colors span.selected{
+  border:3px solid #ffd700;
+}
+
+/* BUTTON */
+button{
+  background:#000;
+  border:none;
+  padding:10px;
+  border-radius:8px;
+  color:#ffd700;
+  width:100%;
+  margin-top:10px;
+  font-size:16px;
+}
+
+/* POPUP */
+.popup{
+  display:none;
+  position:fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  background:rgba(0,0,0,0.9);
+  justify-content:center;
+  align-items:center;
+}
+.popup-box{
+  background:#111;
+  padding:20px;
+  border-radius:12px;
+  width:90%;
+  max-width:400px;
+  box-shadow:0 0 15px #ffd700;
+}
+.popup input{
+  width:100%;
+  padding:10px;
+  margin:6px 0;
+  border-radius:6px;
+  border:none;
+  background:#222;
+  color:white;
+}
+.close{
+  float:right;
+  cursor:pointer;
+  font-size:20px;
+  color:#ffd700;
+}
+.info{
+  background:#222;
+  padding:10px;
+  border-radius:6px;
+  margin-bottom:10px;
+  font-size:14px;
+  color:#ffd700;
+}
+</style>
+</head>
+<body>
+
+<!-- LANGUAGE PAGE -->
+<div id="langPage" class="langPage">
+<h2>Select Language</h2>
+<button onclick="start('en')">English</button>
+<button onclick="start('si')">සිංහල</button>
+<button onclick="start('ta')">தமிழ்</button>
+</div>
+
+<!-- STORE -->
+<div id="store" style="display:none">
+<div class="header">APEX MOBILE STORE</div>
+<div class="container" id="phoneList"></div>
+</div>
+
+<!-- ORDER POPUP -->
+<div id="orderPopup" class="popup">
+<div class="popup-box">
+<span class="close" onclick="closePopup()">✖</span>
+<h3 id="popupTitle">Customer Details</h3>
+
+<div class="info" id="paymentInfo">
+Deposit money to bank or eZ Cash and send your details.
+</div>
+
+<input id="name" placeholder="Full Name">
+<input id="phone" placeholder="Phone Number">
+<input id="address" placeholder="Address">
+<input id="town" placeholder="Town">
+
+<button onclick="sendOrder()">Send Order WhatsApp</button>
+</div>
+</div>
+
+<script>
+let language="en";
+
+function start(lang){
+  language=lang;
+  document.getElementById("langPage").style.display="none";
+  document.getElementById("store").style.display="block";
+  updatePaymentInfo();
+}
+
+/* PHONES ARRAY WITH SERIES */
+let phones=[
+["iPhone 5",5500,"5"],
+["iPhone 5C",6000,"5"],
+["iPhone 5S",6500,"5"],
+["iPhone 6",6500,"6"],
+["iPhone 6 Plus",7000,"6"],
+["iPhone 6S",7000,"6"],
+["iPhone 6S Plus",7700,"6"],
+["iPhone 7",10000,"7"],
+["iPhone 7 Plus",20000,"7"],
+["iPhone 8",16000,"8"],
+["iPhone 8 Plus",28000,"8"],
+["iPhone X",36000,"X"],
+["iPhone XR",39500,"X"],
+["iPhone XS",42000,"X"],
+["iPhone XS Max",48000,"X"],
+["iPhone 11",50000,"11"],
+["iPhone 11 Pro",58000,"11"],
+["iPhone 11 Pro Max",64000,"11"],
+["iPhone 12",65000,"12"],
+["iPhone 12 Mini",60000,"12"],
+["iPhone 12 Pro",74000,"12"],
+["iPhone 12 Pro Max",88000,"12"],
+["iPhone 13",105000,"13"],
+["iPhone 13 Mini",84000,"13"],
+["iPhone 13 Pro",115000,"13"],
+["iPhone 13 Pro Max",125000,"13"],
+["iPhone 14",134000,"14"],
+["iPhone 14 Plus",136000,"14"],
+["iPhone 14 Pro",148000,"14"],
+["iPhone 14 Pro Max",160000,"14"],
+["iPhone 15",160000,"15"],
+["iPhone 15 Plus",168000,"15"],
+["iPhone 15 Pro",180000,"15"],
+["iPhone 15 Pro Max",188000,"15"]
+];
+
+let seriesColors={
+"5":["white","black","orange"],
+"6":["white","black","orange"],
+"7":["white","black","orange","red"],
+"8":["black","white","orange","red"],
+"X":["black","white","orange"],
+"11":["black","white","yellow","blue","red"],
+"12":["black","white","yellow","blue","red"],
+"13":["black","white","yellow","blue","red"],
+"14":["black","white"],
+"15":["black","white"]
+};
+
+let selectedPhone="";
+let selectedColor="black";
+let qty=1;
+
+function updatePaymentInfo(){
+  let info=document.getElementById("paymentInfo");
+  if(language=="en") info.innerHTML="Deposit money to bank or eZ Cash and send your details.<br>🏦 Bank : Commercial Bank<br>🔢 Account Number : 8012124820<br>👤 Account Name : DEVI D.I<br>📍 Branch : Jaffna<br>📱 eZ Cash : 0773624525";
+  if(language=="si") info.innerHTML="පහත ඇති බැංකු ගිණුමට හෝ eZ CASH ගිණුමට සල්ලි deposit කර ඔබගේ විස්තර සමඟ එවන්න<br>🏦 බැංකුව : Commercial Bank<br>🔢 ගිණුම් අංකය : 8012124820<br>👤 ගිණුම් නම : DEVI D.I<br>📍 ශාඛාව : Jaffna<br>📱 eZ Cash : 0773624525";
+  if(language=="ta") info.innerHTML="கீழே உள்ள வங்கி கணக்கிற்கு அல்லது eZ CASH கணக்கிற்கு பணம் செலுத்தி உங்கள் விவரங்களுடன் அனுப்பவும்<br>🏦 வங்கி : Commercial Bank<br>🔢 கணக்கு எண் : 8012124820<br>👤 கணக்கு பெயர் : DEVI D.I<br>📍 கிளை : Jaffna<br>📱 eZ Cash : 0773624525";
+}
+
+let phoneHTML="";
+phones.forEach((p,i)=>{
+  let colorHTML="";
+  seriesColors[p[2]].forEach(c=>{
+    colorHTML+=`<span style="background:${c}" onclick="selectColor('${c}',this)"></span>`;
+  });
+  phoneHTML+=`
+  <div class="phone">
+    <div>${p[0]}</div>
+    <div class="price">Rs.${p[1]}</div>
+    <div class="colors">${colorHTML}</div>
+    <input type="number" value="1" min="1" id="q${i}">
+    <button onclick="orderPhone('${p[0]}','q${i}')">${language=="si"?"ඇණවුම කරන්න":language=="ta"?"ஆர்டர்":"Order"}</button>
+  </div>`;
+});
+document.getElementById("phoneList").innerHTML=phoneHTML;
+
+function selectColor(c,el){
+  selectedColor=c;
+  let spans=el.parentElement.querySelectorAll("span");
+  spans.forEach(s=>s.classList.remove("selected"));
+  el.classList.add("selected");
+}
+
+function orderPhone(name,id){
+  selectedPhone=name;
+  qty=document.getElementById(id).value;
+  updatePaymentInfo();
+  document.getElementById("orderPopup").style.display="flex";
+}
+
+function closePopup(){
+  document.getElementById("orderPopup").style.display="none";
+}
+
+function sendOrder(){
+  let name=document.getElementById("name").value;
+  let phone=document.getElementById("phone").value;
+  let address=document.getElementById("address").value;
+  let town=document.getElementById("town").value;
+
+  let msg=`📱 *APEX MOBILE STORE ORDER* %0A📦 Phone : ${selectedPhone} %0A🎨 Color : ${selectedColor} %0A🔢 Qty : ${qty} %0A%0A👤 Name : ${name} %0A📞 Phone : ${phone} %0A🏠 Address : ${address} %0A📍 Town : ${town} %0A%0A💳 Payment Details %0A🏦 Bank : Commercial Bank %0A🔢 Account Number : 8012124820 %0A👤 Account Name : DEVI D.I %0A📍 Branch : Jaffna %0A📱 eZ Cash : 0773624525`;
+
+  window.open("https://wa.me/94763287027?text="+msg);
+}
+</script>
+</body>
+</html>
